@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Meteorología</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meteorología">
+<meta name="theme-color" content="#1D5240">
+<style>
+  :root{
+    --verde-oscuro:#1D5240;
+    --verde:#2E5E3F;
+    --verde-claro:#EAF1EC;
+    --tierra:#B8722E;
+    --alerta:#B23B2E;
+    --fondo:#F4F6F3;
+    --tarjeta:#FFFFFF;
+    --texto:#1B211D;
+    --texto-sec:#5B655E;
+    --borde:#E1E7DE;
+    --radio:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--fondo);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--texto);
+    display:flex;
+    justify-content:center;
+    min-height:100vh;
+  }
+  .app{
+    width:100%;
+    max-width:430px;
+    min-height:100vh;
+    background:var(--fondo);
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    position:relative;
+    background:linear-gradient(160deg,var(--verde-oscuro),var(--verde) 85%);
+    color:#fff;
+    padding:22px 20px 26px;
+    border-radius:0 0 22px 22px;
+    box-shadow:0 4px 14px rgba(29,82,64,.18);
+  }
+  header .eyebrow{
+    font-size:11.5px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    opacity:.78;
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  header .credit{
+    font-size:11px;
+    color:#fff;
+    opacity:.72;
+    font-weight:600;
+    margin-bottom:9px;
+  }
+  header .brand{
+    position:absolute;
+    top:15px;
+    right:18px;
+    font-size:11.5px;
+    font-weight:600;
+    font-style:italic;
+    letter-spacing:.02em;
+    padding:4px 12px;
+    border-radius:999px;
+    background:#2F7A52;
+    border:1px solid rgba(255,255,255,.30);
+    color:#fff;
+    box-shadow:0 1px 5px rgba(0,0,0,.18);
+    white-space:nowrap;
+  }
+  header h1{
+    margin:0;
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+
+  .search-wrap{
+    position:relative;
+    padding:14px 16px 6px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .search-input-wrap{
+    position:relative;
+    flex:1;
+    display:flex;
+    align-items:center;
+    background:var(--tarjeta);
+    border:1px solid var(--borde);
+    border-radius:999px;
+    padding:0 12px;
+    box-shadow:0 1px 4px rgba(27,33,29,.04);
+  }
+  .search-input-wrap:focus-within{
+    border-color:var(--verde-oscuro);
+    box-shadow:0 0 0 2px rgba(29,82,64,.12);
+  }
+  .search-icon{
+    font-size:14px;
+    opacity:.65;
+    margin-right:6px;
+  }
+  #searchInput{
+    flex:1;
+    border:none;
+    outline:none;
+    background:transparent;
+    padding:10px 0;
+    font-size:14.5px;
+    color:var(--texto);
+    font-family:inherit;
+    min-width:0;
+  }
+  #searchInput::placeholder{color:var(--texto-sec);}
+  .search-clear{
+    border:none;
+    background:transparent;
+    color:var(--texto-sec);
+    font-size:20px;
+    line-height:1;
+    padding:0 4px;
+    cursor:pointer;
+  }
+  .geo-btn{
+    flex:0 0 auto;
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    border:1px solid var(--verde-oscuro);
+    background:var(--tarjeta);
+    color:var(--verde-oscuro);
+    font-size:18px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .geo-btn:active{background:var(--verde-claro);}
+  .geo-btn.loading{opacity:.6;}
+
+  .search-suggestions{
+    position:absolute;
+    top:100%;
+    left:16px;
+    right:16px;
+    background:var(--tarjeta);
+    border:1px solid var(--borde);
+    border-radius:12px;
+    box-shadow:0 6px 20px rgba(27,33,29,.12);
+    z-index:20;
+    max-height:280px;
+    overflow-y:auto;
+    display:none;
+  }
+  .search-suggestions.show{display:block;}
+  .suggestion{
+    padding:11px 14px;
+    border-bottom:1px solid var(--borde);
+    cursor:pointer;
+    font-size:14px;
+  }
+  .suggestion:last-child{border-bottom:none;}
+  .suggestion:hover,.suggestion.hl{background:var(--verde-claro);}
+  .suggestion .sug-name{
+    font-weight:600;
+    color:var(--texto);
+  }
+  .suggestion .sug-detail{
+    font-size:11.5px;
+    color:var(--texto-sec);
+    margin-top:2px;
+  }
+  .suggestion.empty{
+    color:var(--texto-sec);
+    font-style:italic;
+    cursor:default;
+    text-align:center;
+  }
+
+  main{
+    padding:6px 16px 20px;
+    flex:1;
+  }
+
+  .card{
+    background:var(--tarjeta);
+    border-radius:var(--radio);
+    border:1px solid var(--borde);
+    padding:20px;
+    margin-top:10px;
+    box-shadow:0 2px 10px rgba(27,33,29,.05);
+  }
+
+  .station-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+  }
+  .loc-detail{
+    font-size:12.5px;
+    color:var(--texto-sec);
+    margin-top:-6px;
+    margin-bottom:10px;
+  }
+  .station-name{
+    font-size:16px;
+    font-weight:700;
+    color:var(--verde-oscuro);
+  }
+  .updated{
+    font-size:11.5px;
+    color:var(--texto-sec);
+  }
+  .updated.stale{color:var(--tierra);}
+
+  .temp-row{
+    display:flex;
+    align-items:flex-end;
+    gap:10px;
+    margin:14px 0 4px;
+  }
+  .temp-value{
+    font-size:64px;
+    font-weight:700;
+    line-height:1;
+    letter-spacing:-.02em;
+    color:var(--texto);
+  }
+  .temp-unit{
+    font-size:26px;
+    font-weight:600;
+    color:var(--texto-sec);
+    margin-bottom:6px;
+  }
+  .feels{
+    font-size:13px;
+    color:var(--texto-sec);
+    margin-bottom:16px;
+  }
+
+  .divider{
+    height:1px;
+    background:var(--borde);
+    margin:6px 0 16px;
+  }
+
+  .metrics{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+  .metric{
+    background:var(--verde-claro);
+    border-radius:12px;
+    padding:14px 12px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap:4px;
+  }
+  .metric .icon{
+    width:30px;
+    height:30px;
+    margin-bottom:2px;
+  }
+  .metric .value{
+    font-size:20px;
+    font-weight:700;
+    color:var(--verde-oscuro);
+  }
+  .metric .label{
+    font-size:11.5px;
+    color:var(--texto-sec);
+    font-weight:600;
+  }
+  .metric .sub{
+    font-size:11px;
+    color:var(--texto-sec);
+  }
+  .metric.warn{background:#FBEDE4;}
+  .metric.warn .value{color:var(--tierra);}
+  .metric.alert{background:#F8E4E1;}
+  .metric.alert .value{color:var(--alerta);}
+
+  .risk-banner{
+    margin-top:14px;
+    padding:11px 13px;
+    border-radius:10px;
+    font-size:12.5px;
+    font-weight:600;
+    display:none;
+    align-items:center;
+    gap:8px;
+  }
+  .risk-banner.show{display:flex;}
+  .risk-banner.medio{background:#FBEDE4; color:var(--tierra);}
+  .risk-banner.alto{background:#F8E4E1; color:var(--alerta);}
+
+  .refresh-btn{
+    width:100%;
+    margin-top:14px;
+    padding:13px;
+    border-radius:12px;
+    border:none;
+    background:var(--verde-oscuro);
+    color:#fff;
+    font-size:14.5px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .refresh-btn:active{opacity:.85;}
+  .refresh-btn:disabled{opacity:.55;}
+
+  .pdf-btn{
+    width:100%;
+    margin-top:10px;
+    padding:13px;
+    border-radius:12px;
+    border:1px solid var(--verde-oscuro);
+    background:var(--tarjeta);
+    color:var(--verde-oscuro);
+    font-size:14.5px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .pdf-btn:active{opacity:.85;}
+  .pdf-btn:disabled{opacity:.55;}
+
+  /* ---- Paneles plegables ---- */
+  .forecast-btn{
+    width:100%;
+    margin-top:10px;
+    padding:13px;
+    border-radius:12px;
+    border:1px solid var(--verde-oscuro);
+    background:var(--tarjeta);
+    color:var(--verde-oscuro);
+    font-size:14.5px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .forecast-btn:active{opacity:.85;}
+  .forecast-btn.open{background:var(--verde-oscuro); color:#fff;}
+
+  .forecast-panel{margin-top:2px;}
+  .fc-card{margin-top:10px;}
+  .fc-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    margin-bottom:2px;
+  }
+  .fc-title{font-size:15px; font-weight:700; color:var(--verde-oscuro);}
+  .fc-sub{font-size:11.5px; color:var(--texto-sec); white-space:nowrap;}
+  .fc-loading{font-size:13px; color:var(--texto-sec); padding:20px 0; text-align:center;}
+  .fc-block{margin-top:16px;}
+  .fc-block:first-child{margin-top:10px;}
+  .fc-block-title{
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--texto);
+    margin-bottom:6px;
+  }
+  .fc-note{font-size:10.5px; color:var(--texto-sec); margin-top:6px; line-height:1.4;}
+
+  /* ---- Informe de mi ubicación ---- */
+  .geo-dl{margin:10px 0 0;}
+  .geo-dl > div{padding:9px 0; border-bottom:1px solid var(--borde);}
+  .geo-dl dt{font-size:11.5px; color:var(--texto-sec); font-weight:600;}
+  .geo-dl dd{margin:2px 0 0; font-size:15px; font-weight:700; color:var(--texto); overflow-wrap:anywhere;}
+  .geo-dl dd small{display:block; font-size:11.5px; font-weight:400; color:var(--texto-sec); margin-top:2px; line-height:1.4;}
+  .geo-kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
+  .geo-kpi{background:var(--verde-claro); border-radius:12px; padding:12px; text-align:center;}
+  .geo-kpi b{display:block; font-size:26px; color:var(--verde-oscuro);}
+  .geo-kpi span{font-size:11.5px; color:var(--texto-sec); line-height:1.35; display:block;}
+  .geo-selects{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+  .geo-selects label{font-size:11.5px; color:var(--texto-sec); font-weight:600; min-width:0;}
+  .geo-selects label:last-child{grid-column:1 / -1;}
+  .geo-selects select{display:block; width:100%; margin-top:4px; padding:9px 8px; font-size:14px; font-family:inherit;
+    border:1px solid var(--borde); border-radius:10px; background:var(--tarjeta); color:var(--texto);}
+  .geo-selects select:disabled{opacity:.5;}
+  .geo-qr{margin-top:12px; text-align:center;}
+  .geo-qr canvas{display:block; width:50%; max-width:190px; height:auto; margin:0 auto;}
+  .geo-table-wrap{overflow-x:auto; margin-top:8px;}
+  .geo-table{width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums;}
+  .geo-table th{font-size:10.5px; color:var(--texto-sec); font-weight:600; padding:6px 2px; border-bottom:1px solid var(--borde); vertical-align:bottom;}
+  .geo-table td{padding:7px 2px; text-align:center; border-bottom:1px solid var(--borde); white-space:nowrap;}
+  .geo-table td small{display:block; font-size:10.5px; color:var(--texto-sec);}
+  .geo-table tr:last-child td{font-weight:700; background:var(--verde-claro);}
+
+  .error-box{
+    display:none;
+    margin-top:14px;
+    padding:12px 14px;
+    border-radius:10px;
+    background:#F8E4E1;
+    color:var(--alerta);
+    font-size:13px;
+    font-weight:600;
+  }
+  .error-box.show{display:block;}
+
+  footer{
+    padding:8px 20px 22px;
+    font-size:11px;
+    color:var(--texto-sec);
+    line-height:1.5;
+    text-align:center;
+  }
+
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .spinning{animation:spin 1s linear infinite;}
+
+  /* ---- Botón flotante "Volver al inicio" ---- */
+  .back-top-btn{
+    position:fixed;
+    right:16px;
+    bottom:18px;
+    z-index:1000;
+    width:48px;
+    height:48px;
+    border-radius:50%;
+    border:none;
+    background:var(--verde-oscuro);
+    color:#fff;
+    font-size:22px;
+    line-height:1;
+    box-shadow:0 4px 14px rgba(27,33,29,.28);
+    cursor:pointer;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .back-top-btn.show{display:flex;}
+  .back-top-btn:active{opacity:.85;}
+  @supports(padding: max(0px)){
+    .back-top-btn{ bottom:max(18px, env(safe-area-inset-bottom)); }
+  }
+
+  /* ============================================================
+     PANTALLAS GRANDES · tablet y ordenador
+     La app deja de ser una columna de 430 px y se ensancha:
+     más aire, gráficas más altas y, en escritorio, los botones
+     de sección se colocan en dos columnas. Los paneles que se
+     abren siguen ocupando el ancho completo, justo debajo de
+     su botón.
+     ============================================================ */
+
+  /* --- Tablet (y móvil apaisado) --- */
+  @media (min-width:700px){
+    body{ background:#E9EEE8; }
+    .app{
+      max-width:760px;
+      box-shadow:0 0 0 1px rgba(27,33,29,.05), 0 10px 44px rgba(27,33,29,.10);
+    }
+    header{ padding:26px 28px 30px; }
+    header h1{ font-size:26px; }
+    header .eyebrow{ font-size:12px; }
+    header .brand{ top:18px; right:26px; font-size:12.5px; padding:5px 14px; }
+
+    .search-wrap{ padding:16px 26px 6px; }
+    .search-suggestions{ left:26px; right:26px; max-height:340px; }
+    #searchInput{ font-size:15.5px; padding:11px 0; }
+
+    main{ padding:6px 26px 26px; }
+    .card{ padding:24px 26px; }
+    .temp-value{ font-size:74px; }
+    .temp-unit{ font-size:30px; }
+    .metrics{ gap:18px; }
+    .metric{ padding:18px 14px; }
+    .metric .value{ font-size:22px; }
+
+    .fc-title{ font-size:16.5px; }
+    .fc-block-title{ font-size:13.5px; }
+    .fc-note{ font-size:11.5px; }
+
+    footer{ padding:10px 28px 30px; font-size:11.5px; }
+  }
+
+  /* --- Ordenador --- */
+  @media (min-width:1000px){
+    .app{ max-width:1100px; }
+    header{ padding:30px 34px 34px; border-radius:0 0 26px 26px; }
+    header h1{ font-size:29px; }
+    header .brand{ top:22px; right:32px; font-size:13px; }
+
+    .search-wrap{ padding:18px 34px 6px; }
+    .search-suggestions{ left:34px; right:34px; }
+
+    /* Rejilla de dos columnas: los botones se emparejan y los
+       paneles abiertos ocupan la fila entera. */
+    main{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      align-content:start;
+      gap:0 18px;
+      padding:8px 34px 30px;
+    }
+    main > *{ grid-column:1 / -1; }
+    main > .refresh-btn,
+    main > .forecast-btn{ grid-column:span 1; }
+
+    /* La tarjeta del tiempo actual, a lo ancho y en dos bloques */
+    main > .card{ padding:26px 30px; }
+    .metrics{ grid-template-columns:1fr 1fr; gap:20px; }
+    .temp-value{ font-size:82px; }
+
+    .fc-card{ padding:26px 30px; }
+
+    footer{ padding:12px 34px 34px; }
+  }
+
+  /* --- Monitores anchos --- */
+  @media (min-width:1500px){
+    .app{ max-width:1320px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Meteorología</h1>
+    <div class="brand">eam0248</div>
+  </header>
+
+  <div class="search-wrap">
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="searchInput" placeholder="Buscar localidad…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button class="search-clear" id="searchClear" style="display:none;" aria-label="Borrar">×</button>
+    </div>
+    <button class="geo-btn" id="geoBtn" title="Usar mi ubicación" aria-label="Usar mi ubicación">📍</button>
+    <div class="search-suggestions" id="searchSuggestions"></div>
+  </div>
+
+  <main>
+    <div class="card">
+      <div class="station-row">
+        <div class="station-name" id="stationName">—</div>
+        <div class="updated" id="updated">Cargando…</div>
+      </div>
+      <div class="loc-detail" id="locDetail" style="display:none;"></div>
+
+      <div class="temp-row">
+        <span class="temp-value" id="temp">--</span><span class="temp-unit">°C</span>
+      </div>
+      <div class="feels" id="feels">&nbsp;</div>
+
+      <div class="divider"></div>
+
+      <div class="metrics">
+        <div class="metric" id="humidityBox">
+          <svg class="icon" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2C12 2 5 11.2 5 15.5C5 19.09 8.13 22 12 22C15.87 22 19 19.09 19 15.5C19 11.2 12 2 12 2Z" stroke="#1D5240" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <div class="value" id="humidity">--%</div>
+          <div class="label">Humedad relativa</div>
+        </div>
+
+        <div class="metric" id="windBox">
+          <svg class="icon" viewBox="0 0 24 24" id="compass">
+            <circle cx="12" cy="12" r="10.3" stroke="#1D5240" stroke-width="1.3" fill="none"/>
+            <text x="12" y="5" font-size="4.6" fill="#1D5240" text-anchor="middle" font-weight="700">N</text>
+            <g id="needle" transform="rotate(0 12 12)">
+              <path d="M12 4.5 L14.6 13.5 L12 11.7 L9.4 13.5 Z" fill="#B8722E"/>
+            </g>
+          </svg>
+          <div class="value" id="windSpeed">-- km/h</div>
+          <div class="label" id="windDir">--</div>
+          <div class="sub" id="windGust"></div>
+        </div>
+      </div>
+
+      <div class="risk-banner" id="riskBanner"></div>
+    </div>
+
+    <button class="refresh-btn" id="refreshBtn">Actualizar ahora</button>
+
+    <button class="forecast-btn" id="geoInfoBtn">📍 Informe de mi ubicación</button>
+    <div class="forecast-panel" id="geoInfoPanel" style="display:none;">
+      <div class="card fc-card">
+        <div class="fc-head">
+          <div class="fc-title">Informe de mi ubicación</div>
+          <div class="fc-sub" id="giSub">—</div>
+        </div>
+        <div class="fc-loading" id="giLoading">Localizando…</div>
+        <div class="fc-body" id="giBody" style="display:none;">
+          <dl class="geo-dl">
+            <div><dt>Término municipal</dt><dd id="giMuni"></dd></div>
+            <div><dt>Paraje</dt><dd id="giParaje"></dd></div>
+            <div><dt>Coordenadas UTM (ETRS89)</dt><dd id="giUtm"></dd></div>
+            <div><dt>Altitud</dt><dd id="giAlt"></dd></div>
+            <div><dt>Último día de lluvia</dt><dd id="giLluvia"></dd></div>
+          </dl>
+
+          <div class="fc-block">
+            <div class="fc-block-title">🔥 Combustible muerto y probabilidad de ignición</div>
+            <div class="geo-kpis">
+              <div class="geo-kpi"><b id="giHum">—</b><span id="giHumTxt"></span></div>
+              <div class="geo-kpi"><b id="giProb">—</b><span id="giProbTxt"></span></div>
+            </div>
+            <div class="geo-selects">
+              <label>Exposición de la ladera
+                <select id="giExpo">
+                  <option value="LL">Terreno llano</option>
+                  <option value="N">Norte</option>
+                  <option value="E">Este</option>
+                  <option value="S">Sur</option>
+                  <option value="W">Oeste</option>
+                </select>
+              </label>
+              <label>Pendiente
+                <select id="giPend">
+                  <option value="0-30">0 - 30 %</option>
+                  <option value="+30">Más de 30 %</option>
+                </select>
+              </label>
+              <label>Sombreado del combustible
+                <select id="giSombra">
+                  <option value="0-10">0 - 10 %</option>
+                  <option value="10-50">10 - 50 %</option>
+                  <option value="50-90">50 - 90 %</option>
+                  <option value="90-100">90 - 100 %</option>
+                </select>
+              </label>
+            </div>
+            <div class="fc-note" id="giTerreno"></div>
+          </div>
+
+          <div class="fc-block">
+            <div class="fc-block-title">🕐 Seis horas anteriores</div>
+            <div class="fc-note" id="giResumen"></div>
+            <div class="geo-table-wrap">
+              <table class="geo-table">
+                <thead><tr><th>Hora</th><th>Temp.<br>°C</th><th>HR<br>%</th><th>Viento<br>(racha)</th><th>Viene<br>del</th><th>Hum.<br>básica</th><th>Hum.<br>correg.</th><th>Prob.<br>ign. %</th></tr></thead>
+                <tbody id="giTabla"></tbody>
+              </table>
+            </div>
+            <div class="fc-note" id="giAvisos"></div>
+          </div>
+
+          <button class="pdf-btn" id="giPdf" style="margin-top:14px;" disabled>📄 Exportar informe en PDF</button>
+          <button class="pdf-btn" id="giQr" disabled>🔳 Exportar informe en QR</button>
+          <div class="geo-qr" id="giQrCaja" style="display:none;">
+            <canvas id="giQrCanvas" role="img" aria-label="Código QR con el informe de ubicación"></canvas>
+            <div class="fc-note">Al escanearlo se lee el informe abreviado como texto, sin necesidad de conexión.</div>
+            <button class="pdf-btn" id="giQrGuardar">💾 Guardar o compartir el QR</button>
+          </div>
+          <button class="pdf-btn" id="giReload">📍 Volver a localizar</button>
+          <div class="fc-note" id="giFuentes">Tablas del Manual de Campo BIIF CyL (calculadora HCFM). Tiempo y lluvia: estimación del modelo de Open-Meteo, no medición de estación. Municipio y topónimos: IGN. Parcela: Catastro.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+  </main>
+
+  <button class="back-top-btn" id="backTopBtn" title="Volver al inicio" aria-label="Volver al inicio">⬆</button>
+
+  <footer>
+    Meteorología · <i>eam0248</i><br>
+    Datos: Open-Meteo (modelo horario con asimilación de observaciones), actualización cada 10 min.
+    AEMET OpenData no admite solicitudes directas desde el navegador (requiere backend), por lo que
+    no se usa como fuente directa en esta app.
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+let current = null;
+let lastFetchTime = null;
+let refreshTimer = null;
+let clockTimer = null;
+let searchAbort = null;
+let searchTimer = null;
+
+const el = id => document.getElementById(id);
+
+/* ---- Botón flotante "Volver al inicio" ----
+   Aparece al bajar por la página. */
+function actualizarBotonInicio(){
+  el('backTopBtn').classList.toggle('show', window.scrollY > 300);
+}
+window.addEventListener('scroll', actualizarBotonInicio, {passive:true});
+window.addEventListener('resize', actualizarBotonInicio);
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('backTopBtn');
+  if(btn){
+    btn.addEventListener('click', () => {
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  }
+  actualizarBotonInicio();
+});
+
+function setCurrentLocation(loc){
+  current = loc;
+  el('stationName').textContent = loc.name;
+  const detail = el('locDetail');
+  if(loc.detail){
+    detail.style.display = 'block';
+    detail.textContent = loc.detail;
+  } else {
+    detail.style.display = 'none';
+    detail.textContent = '';
+  }
+  loadWeather();
+}
+
+function useMyLocation(){
+  if(!navigator.geolocation){
+    showError('Este dispositivo no permite geolocalización.');
+    return;
+  }
+  const geoBtn = el('geoBtn');
+  geoBtn.classList.add('loading');
+  el('stationName').textContent = 'Localizando…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    geoBtn.classList.remove('loading');
+    setCurrentLocation({
+      name: 'Mi ubicación',
+      lat: pos.coords.latitude,
+      lon: pos.coords.longitude,
+      detail: 'Obteniendo nombre del lugar…'
+    });
+    resolvePlaceName(pos.coords.latitude, pos.coords.longitude);
+  }, err => {
+    geoBtn.classList.remove('loading');
+    el('stationName').textContent = 'Buscar localidad';
+    let msg = 'No se pudo obtener tu ubicación.';
+    if(err && err.code === 1) msg = 'Permiso de ubicación denegado. Busca una localidad o vuelve a permitirlo.';
+    else if(err && err.code === 3) msg = 'La ubicación tardó demasiado. Prueba de nuevo o busca una localidad.';
+    showError(msg);
+  }, {timeout:8000, enableHighAccuracy:false, maximumAge:60000});
+}
+
+function resolvePlaceName(lat, lon){
+  fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`)
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(data => {
+      if(!current || current.name !== 'Mi ubicación') return;
+      const lugar = data.locality || data.city || data.principalSubdivision || null;
+      const detail = el('locDetail');
+      detail.style.display = 'block';
+      detail.textContent = lugar ? lugar : `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+    })
+    .catch(() => {
+      if(!current || current.name !== 'Mi ubicación') return;
+      const detail = el('locDetail');
+      detail.style.display = 'block';
+      detail.textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+    });
+}
+
+function formatSuggestionDetail(r){
+  const parts = [];
+  if(r.admin2 && r.admin2 !== r.name) parts.push(r.admin2);
+  if(r.admin1 && r.admin1 !== r.admin2) parts.push(r.admin1);
+  if(r.country) parts.push(r.country);
+  return parts.join(' · ');
+}
+
+async function searchLocations(query){
+  if(searchAbort) searchAbort.abort();
+  searchAbort = new AbortController();
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=es&format=json`;
+  const res = await fetch(url, {signal: searchAbort.signal});
+  if(!res.ok) throw new Error('búsqueda no disponible');
+  const data = await res.json();
+  return data.results || [];
+}
+
+function renderSuggestions(results){
+  const box = el('searchSuggestions');
+  box.innerHTML = '';
+  if(!results.length){
+    const div = document.createElement('div');
+    div.className = 'suggestion empty';
+    div.textContent = 'Sin resultados';
+    box.appendChild(div);
+    box.classList.add('show');
+    return;
+  }
+  results.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'suggestion';
+    div.innerHTML = `<div class="sug-name">${r.name}</div><div class="sug-detail">${formatSuggestionDetail(r)}</div>`;
+    div.onclick = () => {
+      hideSuggestions();
+      el('searchInput').value = '';
+      el('searchClear').style.display = 'none';
+      setCurrentLocation({
+        name: r.name,
+        lat: r.latitude,
+        lon: r.longitude,
+        detail: formatSuggestionDetail(r)
+      });
+    };
+    box.appendChild(div);
+  });
+  box.classList.add('show');
+}
+
+function hideSuggestions(){
+  el('searchSuggestions').classList.remove('show');
+}
+
+function wireSearch(){
+  const input = el('searchInput');
+  const clear = el('searchClear');
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    clear.style.display = q ? 'block' : 'none';
+    if(searchTimer) clearTimeout(searchTimer);
+    if(q.length < 2){ hideSuggestions(); return; }
+    searchTimer = setTimeout(async () => {
+      try{
+        const results = await searchLocations(q);
+        if(input.value.trim() === q) renderSuggestions(results);
+      }catch(e){
+        if(e.name !== 'AbortError') console.warn('Error búsqueda:', e);
+      }
+    }, 280);
+  });
+
+  input.addEventListener('focus', () => {
+    if(input.value.trim().length >= 2) el('searchSuggestions').classList.add('show');
+  });
+
+  clear.addEventListener('click', () => {
+    input.value = '';
+    clear.style.display = 'none';
+    hideSuggestions();
+    input.focus();
+  });
+
+  document.addEventListener('click', e => {
+    if(!e.target.closest('.search-wrap')) hideSuggestions();
+  });
+
+  el('geoBtn').addEventListener('click', useMyLocation);
+}
+
+function windCardinal(deg){
+  const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+  return dirs[Math.round(deg / 22.5) % 16];
+}
+
+function showError(msg){
+  const box = el('errorBox');
+  box.textContent = msg;
+  box.classList.add('show');
+}
+function hideError(){
+  el('errorBox').classList.remove('show');
+}
+
+function setRisk(humidity, windSpeed){
+  const banner = el('riskBanner');
+  const humidityBox = el('humidityBox');
+  const windBox = el('windBox');
+  humidityBox.className = 'metric';
+  windBox.className = 'metric';
+  banner.className = 'risk-banner';
+
+  const lowHumidity = humidity <= 30;
+  const highWind = windSpeed >= 30;
+  const modHumidity = humidity <= 40;
+  const modWind = windSpeed >= 20;
+
+  if(lowHumidity) humidityBox.classList.add('alert');
+  else if(modHumidity) humidityBox.classList.add('warn');
+
+  if(highWind) windBox.classList.add('alert');
+  else if(modWind) windBox.classList.add('warn');
+
+  if((lowHumidity && highWind) || (lowHumidity && modWind) || (modHumidity && highWind)){
+    banner.classList.add('show','alto');
+    banner.textContent = '⚠ Condiciones de riesgo alto para incendio forestal (humedad baja / viento fuerte)';
+  } else if(modHumidity || modWind){
+    banner.classList.add('show','medio');
+    banner.textContent = '⚠ Condiciones de riesgo moderado: vigilar evolución de humedad y viento';
+  }
+}
+
+function updateClockLabel(){
+  if(!lastFetchTime) return;
+  const diffMin = Math.round((Date.now() - lastFetchTime) / 60000);
+  const label = el('updated');
+  if(diffMin <= 0){
+    label.textContent = 'Actualizado ahora';
+  } else {
+    label.textContent = `Actualizado hace ${diffMin} min`;
+  }
+  label.classList.toggle('stale', diffMin >= 20);
+}
+
+async function loadWeather(){
+  if(!current) return;
+  hideError();
+  el('stationName').textContent = current.name;
+  const refreshBtn = el('refreshBtn');
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = 'Actualizando…';
+
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${current.lat}&longitude=${current.lon}` +
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
+    `&wind_speed_unit=kmh&timezone=Europe%2FMadrid`;
+
+  try{
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('Respuesta no válida del servicio meteorológico.');
+    const data = await res.json();
+    const c = data.current;
+
+    el('temp').textContent = Math.round(c.temperature_2m);
+    el('feels').textContent = `Sensación térmica ${Math.round(c.apparent_temperature)}°C`;
+    el('humidity').textContent = `${Math.round(c.relative_humidity_2m)}%`;
+    el('windSpeed').textContent = `${Math.round(c.wind_speed_10m)} km/h`;
+    el('windDir').textContent = `Viento del ${windCardinal(c.wind_direction_10m)} (${Math.round(c.wind_direction_10m)}°)`;
+    el('windGust').textContent = c.wind_gusts_10m != null ? `Rachas ${Math.round(c.wind_gusts_10m)} km/h` : '';
+    el('needle').setAttribute('transform', `rotate(${c.wind_direction_10m + 180} 12 12)`);
+
+    setRisk(c.relative_humidity_2m, c.wind_speed_10m);
+
+    lastFetchTime = Date.now();
+    updateClockLabel();
+
+  }catch(err){
+    console.error('Error cargando datos meteorológicos:', err);
+    showError('No se han podido cargar los datos' + (err && err.message ? ': ' + err.message : '') + '.');
+  }finally{
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = 'Actualizar ahora';
+  }
+}
+
+el('refreshBtn').addEventListener('click', loadWeather);
+
+/* ============================================================
+   INFORME DE MI UBICACIÓN
+   Municipio, paraje, UTM, altitud, última lluvia, seis horas
+   anteriores, humedad del combustible y probabilidad de ignición.
+   ============================================================ */
+(function(){
+/* ---- Tablas y funciones copiadas de calculadora_HCFM.html ---- */
+// Columnas de Humedad Relativa (21 columnas: 0-4,5-9,...,95-99,100)
+function hrCol(hr){
+  hr = Math.max(0, Math.min(100, Number(hr)));
+  if(hr >= 100) return 20;
+  return Math.floor(hr/5);
+}
+function hrColLabel(i){
+  if(i===20) return "100%";
+  const lo = i*5, hi = lo+4;
+  return lo+"-"+hi+"%";
+}
+
+// TABLA 1: HBCLM (día 08:00-20:00)
+const dayTempLabels = ['<0','0-9','10-20','21-31','32-42','>42'];
+const TABLE1 = {
+  '<0':    [1,2,2,3,4,5,5,6,7,8,8,8,9,9,10,11,12,12,13,13,14],
+  '0-9':   [1,2,2,3,4,5,5,6,7,7,7,8,9,9,10,10,11,12,13,13,13],
+  '10-20': [1,2,2,3,4,5,5,6,6,7,7,8,8,9,9,10,11,12,12,12,13],
+  '21-31': [1,1,2,2,3,4,5,5,6,7,7,8,8,8,9,10,10,11,12,12,13],
+  '32-42': [1,1,2,2,3,4,4,5,6,7,7,8,8,8,9,10,10,11,12,12,13],
+  '>42':   [1,1,2,2,3,4,4,5,6,7,7,8,8,8,9,10,10,11,12,12,12]
+};
+function bucketDayTemp(t){
+  t = Number(t);
+  if(t<0) return '<0';
+  if(t<10) return '0-9';
+  if(t<21) return '10-20';
+  if(t<32) return '21-31';
+  if(t<43) return '32-42';
+  return '>42';
+}
+
+// TABLA 2: HCLM (noche 20:00-08:00) -- valores "25+" representan tope de tabla
+const nightTempLabels = ['0-9','10-20','21-31','32-42','>42'];
+const TABLE2 = {
+  '0-9':   [1,2,3,4,5,6,7,8,9,9,11,11,12,13,14,16,18,21,24,'25+','25+'],
+  '10-20': [1,2,3,4,5,6,6,8,8,9,10,11,11,12,14,16,17,20,23,'25+','25+'],
+  '21-31': [1,2,3,4,4,5,6,7,8,9,10,10,11,12,13,15,17,20,23,'25+','25+'],
+  '32-42': [1,2,3,3,4,5,6,7,8,9,9,10,10,11,13,14,16,19,22,25,'25+'],
+  '>42':   [1,2,3,3,4,5,6,6,9,9,9,9,10,11,12,14,16,19,21,24,'25+']
+};
+function bucketNightTemp(t){
+  t = Number(t);
+  if(t<10) return '0-9';
+  if(t<21) return '10-20';
+  if(t<32) return '21-31';
+  if(t<43) return '32-42';
+  return '>42';
+}
+function parseCell(v){
+  if(typeof v === 'string'){
+    return {value:parseInt(v), plus:true};
+  }
+  return {value:v, plus:false};
+}
+
+// CORRECCIONES MENSUALES DE LA HBCLM (solo día). Horas: 8,10,12,14,16,18
+const CORR_HOURS = [8,10,12,14,16,18];
+const CORRECTIONS = {
+  A: { // Noviembre-Diciembre-Enero
+    label:'Noviembre-Diciembre-Enero',
+    expuesto: {
+      N:{'0-30':[5,4,3,3,4,5], '+30':[5,5,5,5,5,5]},
+      E:{'0-30':[5,4,3,3,4,5], '+30':[5,4,3,2,5,5]},
+      S:{'0-30':[5,4,3,2,4,5], '+30':[5,3,1,1,3,5]},
+      W:{'0-30':[5,4,3,3,4,5], '+30':[5,5,4,2,3,5]}
+    },
+    sombreado: { ALL:[5,5,5,5,5,5] }
+  },
+  B: { // Febrero-Marzo-Abril-Agosto-Septiembre-Octubre
+    label:'Febrero-Marzo-Abril-Agosto-Septiembre-Octubre',
+    expuesto: {
+      N:{'0-30':[4,2,1,1,2,4], '+30':[4,3,3,3,3,4]},
+      E:{'0-30':[4,2,1,1,2,4], '+30':[3,1,1,2,4,5]},
+      S:{'0-30':[4,2,1,1,2,4], '+30':[4,2,1,1,2,4]},
+      W:{'0-30':[4,2,1,1,2,4], '+30':[5,4,2,1,1,3]}
+    },
+    sombreado: { N:[5,5,4,4,5,5], E:[5,4,4,4,5,5], S:[5,4,4,4,4,5], W:[5,5,4,4,4,5] }
+  },
+  C: { // Mayo-Junio-Julio
+    label:'Mayo-Junio-Julio',
+    expuesto: {
+      N:{'0-30':[3,4,0,0,1,3], '+30':[4,2,1,1,2,4]},
+      E:{'0-30':[2,1,0,0,1,4], '+30':[2,0,0,1,3,5]},
+      S:{'0-30':[3,1,0,0,1,3], '+30':[3,1,1,1,1,3]},
+      W:{'0-30':[3,1,0,0,1,3], '+30':[5,3,1,0,0,2]}
+    },
+    sombreado: { N:[5,4,3,3,4,5], E:[4,4,3,4,4,5], S:[4,4,3,3,4,5], W:[5,4,3,3,4,4] }
+  }
+};
+function monthGroup(m){
+  m = Number(m);
+  if([11,12,1].includes(m)) return 'A';
+  if([2,3,4,8,9,10].includes(m)) return 'B';
+  return 'C'; // 5,6,7
+}
+function correctionAtHour(hour, arr6){
+  // arr6 corresponde a horas [8,10,12,14,16,18]
+  let extrapolated = false;
+  let val;
+  if(hour<=8){ val = arr6[0]; if(hour<8) extrapolated=true; }
+  else if(hour>=18){ val = arr6[5]; if(hour>18) extrapolated=true; }
+  else if(hour%2===0){
+    const idx = (hour-8)/2;
+    val = arr6[idx];
+  } else {
+    const idxLow = (hour-1-8)/2, idxHigh=(hour+1-8)/2;
+    val = (arr6[idxLow]+arr6[idxHigh])/2;
+    extrapolated = true;
+  }
+  return {val, extrapolated};
+}
+
+/* ============ TABLA PROBABILIDAD DE IGNICIÓN ============ */
+const IGN_HCLM_COLS = [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];
+const IGN_TEMP_ROWS = ['40','35-40','30-35','25-30','20-25','15-20','10-15','5-10','0-5'];
+const IGNICION = {
+  '0-10': {
+    '40':[100,100,80,80,70,60,50,40,40,30,30,30,20,20,20,10],
+    '35-40':[100,90,80,70,60,60,50,40,40,30,30,20,20,20,10,10],
+    '30-35':[100,90,80,70,60,50,50,40,30,30,30,20,20,20,10,10],
+    '25-30':[100,90,80,70,60,50,40,40,30,30,20,20,20,20,10,10],
+    '20-25':[100,80,70,60,60,50,40,40,30,30,20,20,20,10,10,10],
+    '15-20':[90,80,70,60,50,50,40,30,30,30,20,20,20,10,10,10],
+    '10-15':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '5-10':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '0-5':[90,70,60,60,50,40,40,30,30,20,20,20,10,10,10,10]
+  },
+  '10-50': {
+    '40':[100,100,80,70,60,60,50,40,40,30,30,20,20,20,20,10],
+    '35-40':[100,90,80,70,60,50,50,40,40,30,30,20,20,20,10,10],
+    '30-35':[100,90,80,70,60,50,40,40,30,30,30,20,20,20,10,10],
+    '25-30':[100,90,80,70,60,50,40,40,30,30,20,20,20,10,10,10],
+    '20-25':[100,80,70,60,50,50,40,40,30,30,20,20,20,10,10,10],
+    '15-20':[90,80,70,60,50,50,40,30,30,20,20,20,20,10,10,10],
+    '10-15':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '5-10':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '0-5':[90,70,60,60,50,40,30,30,20,20,20,10,10,10,10,10]
+  },
+  '50-90': {
+    '40':[100,90,80,70,60,50,50,40,40,30,30,20,20,20,10,10],
+    '35-40':[100,90,80,70,60,50,50,40,30,30,30,20,20,20,10,10],
+    '30-35':[100,90,80,70,60,50,40,40,30,30,20,20,20,10,10,10],
+    '25-30':[100,80,70,60,60,50,40,40,30,30,20,20,20,10,10,10],
+    '20-25':[90,80,70,60,50,50,40,30,30,30,20,20,20,10,10,10],
+    '15-20':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '10-15':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '5-10':[90,70,60,50,50,40,30,30,30,20,20,20,10,10,10,10],
+    '0-5':[80,70,60,50,50,40,30,30,20,20,20,10,10,10,10,10]
+  },
+  '90-100': {
+    '40':[100,90,80,70,60,50,50,40,30,30,30,20,20,20,10,10],
+    '35-40':[100,90,80,70,60,50,40,40,30,30,20,20,20,20,10,10],
+    '30-35':[100,80,70,60,60,50,40,40,30,30,20,20,20,10,10,10],
+    '25-30':[90,80,70,60,50,50,40,30,30,30,20,20,20,10,10,10],
+    '20-25':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '15-20':[90,80,70,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '10-15':[90,70,60,60,50,40,40,30,30,20,20,20,10,10,10,10],
+    '5-10':[80,70,60,50,50,40,30,30,20,20,20,10,10,10,10,10],
+    '0-5':[80,70,60,50,40,40,30,30,20,20,20,10,10,10,10,10]
+  }
+};
+function tempBracketIgnicion(t){
+  t = Number(t);
+  if(t>=40) return '40';
+  if(t>=35) return '35-40';
+  if(t>=30) return '30-35';
+  if(t>=25) return '25-30';
+  if(t>=20) return '20-25';
+  if(t>=15) return '15-20';
+  if(t>=10) return '10-15';
+  if(t>=5) return '5-10';
+  return '0-5';
+}
+
+/* ---- Fin de lo copiado de la calculadora ---- */
+
+  const LLUVIA_MIN_MM = 1;   // mm en el día para contarlo como día de lluvia
+  const TZ = 'Europe/Madrid';
+  const EXPO_TXT = {N:'norte', E:'este', S:'sur', W:'oeste'};
+  let abierto = false;
+  let peticion = 0;          // descarta respuestas de una localización anterior
+  let horas = null;
+  let punto = null;          // coordenadas y momento del informe en pantalla
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = (v, d) => Number(v).toLocaleString('es-ES', {minimumFractionDigits:0, maximumFractionDigits:d || 0});
+  const poner = (id, txt, nota) => { el(id).innerHTML = esc(txt) + (nota ? `<small>${esc(nota)}</small>` : ''); };
+
+  async function pedir(url){
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 20000);
+    try{
+      const res = await fetch(url, {signal: ctl.signal});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally { clearTimeout(t); }
+  }
+
+  /* ---- Geografía ---- */
+  function aUTM(lat, lon, huso){
+    const a = 6378137, f = 1/298.257222101, k0 = 0.9996, rad = Math.PI/180;
+    const e2 = f*(2-f), ep2 = e2/(1-e2);
+    const p = lat*rad, dl = (lon - (huso*6 - 183))*rad;
+    const N = a/Math.sqrt(1 - e2*Math.sin(p)**2), T = Math.tan(p)**2, C = ep2*Math.cos(p)**2, A = Math.cos(p)*dl;
+    const M = a*((1 - e2/4 - 3*e2**2/64 - 5*e2**3/256)*p
+      - (3*e2/8 + 3*e2**2/32 + 45*e2**3/1024)*Math.sin(2*p)
+      + (15*e2**2/256 + 45*e2**3/1024)*Math.sin(4*p) - (35*e2**3/3072)*Math.sin(6*p));
+    const x = 500000 + k0*N*(A + (1-T+C)*A**3/6 + (5 - 18*T + T*T + 72*C - 58*ep2)*A**5/120);
+    const y = k0*(M + N*Math.tan(p)*(A*A/2 + (5 - T + 9*C + 4*C*C)*A**4/24 + (61 - 58*T + T*T + 600*C - 330*ep2)*A**6/720));
+    return {x: Math.round(x), y: Math.round(y < 0 ? y + 1e7 : y)};
+  }
+
+  function distancia(lat1, lon1, lat2, lon2){
+    const r = Math.PI/180;
+    return 6371000*Math.hypot((lat2-lat1)*r, (lon2-lon1)*r*Math.cos(lat1*r));
+  }
+
+  // Altitud del punto y, con los 8 puntos vecinos a 90 m, pendiente y exposición (método de Horn)
+  async function pedirTerreno(lat, lon){
+    const paso = 90, dLat = paso/111320, dLon = dLat/Math.cos(lat*Math.PI/180);
+    const la = [], lo = [];
+    for(const j of [1,0,-1]) for(const i of [-1,0,1]){ la.push((lat+j*dLat).toFixed(6)); lo.push((lon+i*dLon).toFixed(6)); }
+    const z = (await pedir(`https://api.open-meteo.com/v1/elevation?latitude=${la}&longitude=${lo}`)).elevation;
+    if(!z || z.length !== 9 || z.some(v => !Number.isFinite(v))) throw new Error('altitud no disponible');
+    const dx = ((z[2]+2*z[5]+z[8]) - (z[0]+2*z[3]+z[6]))/(8*paso);
+    const dy = ((z[0]+2*z[1]+z[2]) - (z[6]+2*z[7]+z[8]))/(8*paso);
+    const rumbo = (Math.atan2(-dx, -dy)*180/Math.PI + 360) % 360;   // hacia donde cae la ladera
+    return {alt: z[4], pend: Math.hypot(dx, dy)*100, expo: ['N','E','S','W'][Math.round(rumbo/90) % 4]};
+  }
+
+  async function pedirCatastro(lat, lon){
+    const d = await pedir('https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCoordenadas.svc/json/Consulta_RCCOOR' +
+      `?SRS=EPSG:4326&CoorX=${lon}&CoorY=${lat}`);
+    const c = d.Consulta_RCCOORResult.coordenadas;
+    const ldt = c && c.coord && c.coord[0] && c.coord[0].ldt;
+    if(!ldt) return null;
+    const m = ldt.match(/^Pol[ií]gono\s+(\S+)\s+Parcela\s+(\S+)\s*(.*?)\.\s*([^.]+?)\s*\(([^)]+)\)\s*$/i);
+    if(m) return {poligono:m[1], parcela:m[2], paraje:m[3].trim(), muni:m[4], prov:m[5]};
+    return {direccion: ldt};
+  }
+
+  function dentro(lat, lon, geom){
+    const poligonos = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    const enAnillo = an => {
+      let d = false;
+      for(let i = 0, j = an.length - 1; i < an.length; j = i++){
+        const [x1, y1] = an[i], [x2, y2] = an[j];
+        if((y1 > lat) !== (y2 > lat) && lon < (x2 - x1)*(lat - y1)/(y2 - y1) + x1) d = !d;
+      }
+      return d;
+    };
+    return poligonos.some(pol => enAnillo(pol[0]) && !pol.slice(1).some(enAnillo));
+  }
+
+  // El IGN filtra por el rectángulo que envuelve cada unidad, no por su límite real:
+  // si salen varios municipios se comprueba en cuál cae el punto con la geometría
+  async function pedirMunicipio(lat, lon){
+    const e = 0.000005;
+    const url = 'https://api-features.ign.es/collections/administrativeunit/items?f=json&limit=50' +
+      `&bbox=${(lon-e).toFixed(6)},${(lat-e).toFixed(6)},${(lon+e).toFixed(6)},${(lat+e).toFixed(6)}`;
+    const todo = (await pedir(url + '&skipGeometry=true')).features;
+    let munis = todo.filter(f => f.properties.nationallevelname === 'Municipio');
+    if(munis.length > 1)
+      munis = (await pedir(url + '&nationallevelname=Municipio')).features.filter(f => dentro(lat, lon, f.geometry));
+    if(!munis.length) return null;
+    const m = munis[0].properties;
+    // Código nacional: 34 + comunidad (2) + provincia (2) + municipio (5)
+    const prov = todo.find(f => f.properties.nationallevelname === 'Provincia' &&
+      f.properties.nationalcode.slice(0, 6) === m.nationalcode.slice(0, 6));
+    return {muni: m.nameunit, prov: prov ? prov.properties.nameunit : ''};
+  }
+
+  async function pedirToponimo(lat, lon){
+    const dLat = 2000/111320, dLon = dLat/Math.cos(lat*Math.PI/180);
+    const d = await pedir('https://api-features.ign.es/collections/namedplace/items?f=json&limit=500' +
+      `&bbox=${(lon-dLon).toFixed(5)},${(lat-dLat).toFixed(5)},${(lon+dLon).toFixed(5)},${(lat+dLat).toFixed(5)}`);
+    return d.features
+      .filter(f => f.properties.tipo === 'Paraje' && f.geometry && f.geometry.type === 'Point')
+      .map(f => ({nombre: f.properties.etiqueta, m: distancia(lat, lon, f.geometry.coordinates[1], f.geometry.coordinates[0])}))
+      .sort((a, b) => a.m - b.m)[0] || null;
+  }
+
+  /* ---- Tiempo ---- */
+  async function pedirHoras(lat, lon){
+    const h = (await pedir(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      '&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m' +
+      '&past_hours=8&forecast_hours=1&wind_speed_unit=kmh&timeformat=unixtime&timezone=GMT')).hourly;
+    const ahora = Date.now()/1000;
+    const filas = h.time.map((t, i) => ({t, temp:h.temperature_2m[i], hr:h.relative_humidity_2m[i],
+        viento:h.wind_speed_10m[i], racha:h.wind_gusts_10m[i], dir:h.wind_direction_10m[i]}))
+      .filter(r => r.t <= ahora && r.temp != null && r.hr != null).slice(-6);
+    if(!filas.length) throw new Error('sin datos horarios');
+    return filas;
+  }
+
+  async function pedirLluvia(lat, lon){
+    const hoy = new Date().toLocaleDateString('en-CA', {timeZone: TZ});
+    const buscar = d => {
+      let fuerte = null, debil = null;
+      for(let i = d.time.length - 1; i >= 0 && !fuerte; i--){
+        const mm = d.precipitation_sum[i];
+        if(mm == null || d.time[i] > hoy) continue;
+        if(mm >= LLUVIA_MIN_MM) fuerte = {dia: d.time[i], mm};
+        else if(mm >= 0.1 && !debil) debil = {dia: d.time[i], mm};
+      }
+      return {hoy, fuerte, debil};
+    };
+    const tz = encodeURIComponent(TZ);
+    // Lo de hoy se suma solo hasta la hora actual: el total diario incluiría lluvia prevista
+    const d = await pedir(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      `&daily=precipitation_sum&hourly=precipitation&past_days=92&forecast_days=1&timezone=${tz}`);
+    const ahora = new Date().toLocaleString('sv-SE', {timeZone: TZ}).replace(' ', 'T').slice(0, 16);
+    const iHoy = d.daily.time.indexOf(hoy);
+    if(iHoy >= 0) d.daily.precipitation_sum[iHoy] = d.hourly.time.reduce((s, t, i) =>
+      s + (t > hoy + 'T00:00' && t <= ahora ? (d.hourly.precipitation[i] || 0) : 0), 0);
+    const r = buscar(d.daily);
+    if(r.fuerte) return r;
+    // Más de 92 días sin llover: se busca en el archivo histórico
+    const iso = dias => new Date(Date.parse(hoy) - dias*864e5).toISOString().slice(0, 10);
+    const a = await pedir(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}` +
+      `&start_date=${iso(700)}&end_date=${iso(92)}&daily=precipitation_sum&timezone=${tz}`);
+    const b = buscar(a.daily);
+    return {hoy, fuerte: b.fuerte, debil: r.debil || b.debil};
+  }
+
+  /* ---- Cálculo: mismos pasos que calcularHCFM() y calcularIgnicion() ---- */
+  function calcular(r, expo, pend, sombra){
+    const f = new Date(r.t*1000), hora = f.getUTCHours(), col = hrCol(r.hr);
+    const esDia = hora >= 8 && hora < 20;                // hora solar = UTC
+    let base, corr = null, total, plus = false;
+    if(esDia){
+      base = TABLE1[bucketDayTemp(r.temp)][col];
+      const g = monthGroup(f.getUTCMonth() + 1), datos = CORRECTIONS[g];
+      const e = expo === 'LL' ? 'S' : expo, p = expo === 'LL' ? '0-30' : pend;
+      const sombreado = sombra === '50-90' || sombra === '90-100';
+      const arr = sombreado ? (g === 'A' ? datos.sombreado.ALL : datos.sombreado[e]) : datos.expuesto[e][p];
+      corr = correctionAtHour(hora, arr).val;
+      total = base + corr;
+    } else {
+      const c = parseCell(TABLE2[bucketNightTemp(r.temp)][col]);
+      base = total = c.value; plus = c.plus;
+    }
+    const red = Math.max(2, Math.min(17, Math.round(total)));
+    const prob = IGNICION[sombra][tempBracketIgnicion(r.temp)][IGN_HCLM_COLS.indexOf(red)];
+    return {esDia, base, corr, total, plus, prob, fuera: Math.round(total) !== red};
+  }
+
+  const horaLocal = t => new Date(t*1000).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit', timeZone: TZ});
+
+  function pintarCalculo(){
+    ocultarQR();
+    const expo = el('giExpo').value, sombra = el('giSombra').value;
+    const sombreado = sombra === '50-90' || sombra === '90-100';
+    if(expo === 'LL') el('giPend').value = '0-30';
+    el('giPend').disabled = expo === 'LL' || sombreado;
+    if(!horas) return;
+    const res = horas.map(r => calcular(r, expo, el('giPend').value, sombra));
+    const pct = (v, plus) => num(v, 1) + (plus ? '+' : '');
+    el('giTabla').innerHTML = horas.map((r, i) => {
+      const c = res[i];
+      return `<tr><td>${horaLocal(r.t)}</td><td>${num(r.temp, 1)}</td><td>${num(r.hr)}</td>` +
+        `<td>${r.viento == null ? '—' : num(r.viento)}<small>${r.racha == null ? '' : '(' + num(r.racha) + ')'}</small></td>` +
+        `<td>${r.dir == null ? '—' : windCardinal(r.dir)}<small>${r.dir == null ? '' : num(r.dir) + '°'}</small></td>` +
+        `<td>${pct(c.base, c.plus)}</td><td>${pct(c.total, c.plus)}<small>${c.esDia ? '+' + num(c.corr, 1) : 'noche'}</small></td>` +
+        `<td>${c.prob}</td></tr>`;
+    }).join('');
+
+    const u = res[res.length - 1], h = horaLocal(horas[horas.length - 1].t);
+    el('giHum').textContent = pct(u.base, u.plus) + '\u00a0%';
+    el('giHumTxt').textContent = `Humedad básica a las ${h}. ` +
+      (u.esDia ? `Corregida: ${pct(u.total)}\u00a0%` : 'De noche no lleva corrección');
+    el('giProb').textContent = u.prob + ' %';
+    el('giProbTxt').textContent = `Probabilidad de ignición a las ${h}`;
+
+    const avisos = ['La última fila es la más reciente. Viento y racha en km/h; humedades en %. La racha es la máxima de la hora anterior.'];
+    if(res.some(c => c.esDia)) avisos.push('De 8:00 a 20:00 (hora solar, UTC) la probabilidad usa la humedad corregida por mes, hora, exposición, pendiente y sombra.');
+    if(res.some(c => c.plus)) avisos.push('«25+» es el tope de la tabla: la humedad real puede ser mayor.');
+    if(res.some(c => c.fuera)) avisos.push('Hay humedades fuera del rango de la tabla de ignición (2-17 %): se usa el valor límite.');
+    el('giAvisos').textContent = avisos.join(' ');
+  }
+
+  function pintarHoras(){
+    const rango = k => { const v = horas.map(r => r[k]).filter(x => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
+    const t = rango('temp'), hr = rango('hr'), v = rango('viento'), g = rango('racha');
+    el('giResumen').textContent = `Temperatura de ${num(t[0],1)} a ${num(t[1],1)} °C · Humedad de ${num(hr[0])} a ${num(hr[1])} %` +
+      (v ? ` · Viento de ${num(v[0])} a ${num(v[1])} km/h` : '') + (g ? ` · Racha máxima ${num(g[1])} km/h` : '');
+    pintarCalculo();
+  }
+
+  function pintarLluvia(r){
+    const dias = d => Math.round((Date.parse(r.hoy) - Date.parse(d))/864e5);
+    const hace = n => n === 0 ? 'Hoy' : n === 1 ? 'Ayer (hace 1 día)' : `Hace ${n} días`;
+    const fecha = d => new Date(d + 'T12:00:00Z').toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
+    const notaDebil = r.debil ? ` Después hubo lluvia inapreciable (menos de ${LLUVIA_MIN_MM} mm) el ${fecha(r.debil.dia)}: ${num(r.debil.mm, 1)} mm.` : '';
+    if(!r.fuerte){ poner('giLluvia', 'Sin lluvia en los últimos 700 días', notaDebil.trim()); return; }
+    const n = dias(r.fuerte.dia);
+    poner('giLluvia', hace(n), `${fecha(r.fuerte.dia)}, ${num(r.fuerte.mm, 1)} mm.${notaDebil}` +
+      (n <= 1 ? ' Las tablas de humedad no tienen en cuenta la lluvia reciente: el combustible puede estar más húmedo de lo calculado.' : ''));
+  }
+
+  function pintarLugar(ign, cat, top){
+    const muni = ign || (cat && cat.muni ? cat : null);
+    poner('giMuni', muni ? muni.muni : 'No disponible', muni ? muni.prov : '');
+    const cerca = top ? `${top.nombre}, a ${num(Math.round(top.m/10)*10)} m` : '';
+    const parcela = cat && cat.poligono ? `Polígono ${cat.poligono}, parcela ${cat.parcela}` : '';
+    if(cat && cat.paraje)
+      poner('giParaje', cat.paraje, `${parcela} (Catastro).` + (cerca ? ` Paraje más cercano en el mapa del IGN: ${cerca}.` : ''));
+    else if(top)
+      poner('giParaje', top.nombre, `Paraje más cercano en el mapa del IGN, a ${num(Math.round(top.m/10)*10)} m.` +
+        (parcela ? ` ${parcela}.` : cat && cat.direccion ? ` Catastro: ${cat.direccion}.` : ''));
+    else poner('giParaje', 'No disponible', parcela || (cat && cat.direccion) || '');
+  }
+
+  async function generar(pos, id){
+    const lat = +pos.coords.latitude.toFixed(6), lon = +pos.coords.longitude.toFixed(6);
+    horas = null;
+    punto = {lat, lon, fecha: new Date()};
+    el('giPdf').disabled = el('giQr').disabled = true;
+    ['giMuni','giParaje','giAlt','giLluvia'].forEach(i => poner(i, 'Consultando…'));
+    ['giTabla','giResumen','giAvisos','giTerreno','giHumTxt','giProbTxt'].forEach(i => { el(i).textContent = ''; });
+    el('giHum').textContent = el('giProb').textContent = '—';
+    el('giExpo').value = 'LL'; el('giPend').value = '0-30'; el('giSombra').value = '0-10';
+    pintarCalculo();
+
+    const huso = Math.floor((lon + 180)/6) + 1;
+    const linea = h => { const u = aUTM(lat, lon, h); return `Huso ${h} · X ${num(u.x)} · Y ${num(u.y)}`; };
+    // En el oeste de Castilla y León (huso 29) se da también el huso 30, el habitual en la cartografía regional
+    poner('giUtm', linea(huso), (huso === 29 ? linea(30) + '. ' : '') + `Precisión del GPS: ±${num(pos.coords.accuracy)} m`);
+    el('giSub').textContent = new Date().toLocaleString('es-ES', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+    el('giLoading').style.display = 'none';
+    el('giBody').style.display = 'block';
+
+    // Cada bloque se pinta en cuanto llega; si un servicio falla, los demás siguen
+    const tarea = (promesa, ok, mal) => promesa.then(v => { if(id === peticion) ok(v); })
+      .catch(e => { console.warn('Informe de ubicación:', e); if(id === peticion) mal(); });
+    const nulo = p => p.catch(e => { console.warn('Informe de ubicación:', e); return null; });
+
+    await Promise.all([
+      tarea(Promise.all([nulo(pedirMunicipio(lat, lon)), nulo(pedirCatastro(lat, lon)), nulo(pedirToponimo(lat, lon))]),
+        r => pintarLugar(...r), () => { poner('giMuni', 'No disponible'); poner('giParaje', 'No disponible'); }),
+      tarea(pedirTerreno(lat, lon), t => {
+        poner('giAlt', num(t.alt) + ' m', 'Modelo digital del terreno (90 m)');
+        const llano = t.pend < 5;
+        el('giExpo').value = llano ? 'LL' : t.expo;
+        el('giPend').value = t.pend > 30 ? '+30' : '0-30';
+        el('giTerreno').textContent = (llano ? `Terreno estimado: llano (pendiente ${num(t.pend)} %).`
+          : `Terreno estimado: exposición ${EXPO_TXT[t.expo]}, pendiente ${num(t.pend)} %.`) +
+          ' Es una aproximación: corrige la exposición, la pendiente y la sombra según lo que veas, y se recalcula al momento.';
+        pintarCalculo();
+      }, () => {
+        poner('giAlt', pos.coords.altitude != null ? num(pos.coords.altitude) + ' m' : 'No disponible', pos.coords.altitude != null ? 'Según el GPS' : '');
+        el('giTerreno').textContent = 'No se pudo estimar el terreno: indica la exposición, la pendiente y la sombra.';
+      }),
+      tarea(pedirHoras(lat, lon), h => { horas = h; pintarHoras(); },
+        () => { el('giResumen').textContent = 'No se han podido cargar los datos de las seis horas anteriores.'; }),
+      tarea(pedirLluvia(lat, lon), pintarLluvia, () => poner('giLluvia', 'No disponible'))
+    ]);
+    if(id === peticion) el('giPdf').disabled = el('giQr').disabled = false;
+  }
+
+  function localizar(){
+    const id = ++peticion;
+    const fallo = msg => {
+      if(id !== peticion) return;
+      el('giBody').style.display = 'none';
+      el('giLoading').style.display = 'block';
+      el('giLoading').textContent = msg;
+    };
+    fallo('Localizando…');
+    if(!navigator.geolocation){ fallo('Este dispositivo no permite geolocalización.'); return; }
+    navigator.geolocation.getCurrentPosition(
+      pos => { if(id === peticion) generar(pos, id); },
+      err => fallo((err.code === 1 ? 'Permiso de ubicación denegado. Actívalo en el navegador.'
+        : err.code === 3 ? 'La ubicación ha tardado demasiado.' : 'No se pudo obtener tu ubicación.') +
+        ' Cierra este informe y vuelve a pulsar el botón.'),
+      {timeout:20000, enableHighAccuracy:true, maximumAge:0});
+  }
+
+  function nombreArchivo(ext){
+    const lugar = el('giMuni').firstChild.textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
+    return `Informe_${lugar}_${punto.fecha.toLocaleString('sv-SE').slice(0, 16).replace(/[ :]/g, '-')}.${ext}`;
+  }
+
+  /* ---- Exportación a QR: el código lleva el informe en texto, abreviado para que se lea bien ---- */
+  function textoInforme(){
+    const dato = id => el(id).firstChild.textContent;
+    const nota = id => { const n = el(id).querySelector('small'); return n ? n.textContent : ''; };
+    const parcela = nota('giParaje').match(/Polígono (\S+), parcela ([^\s.]+)/);
+    const mm = nota('giLluvia').match(/([\d.,]+) mm/);
+    const utm = t => { const m = t.match(/Huso (\d+) · X (\S+) · Y ([\d.]*\d)/); return m ? `${m[1]}T ${m[2]} ${m[3]}`.replace(/\./g, '') : ''; };
+    const l = [
+      'INFORME ' + punto.fecha.toLocaleString('es-ES', {dateStyle:'short', timeStyle:'short'}),
+      dato('giMuni') + (nota('giMuni') ? ` (${nota('giMuni')})` : ''),
+      'Paraje: ' + dato('giParaje') + (parcela ? `, pol. ${parcela[1]} parc. ${parcela[2]}` : ''),
+      'UTM ETRS89: ' + utm(dato('giUtm'))
+    ];
+    if(utm(nota('giUtm'))) l.push(utm(nota('giUtm')));
+    l.push('Altitud: ' + dato('giAlt'), 'Lluvia: ' + dato('giLluvia') + (mm ? `, ${mm[1]} mm` : ''));
+    if(horas){
+      l.push('Hora T HR viento/racha H.básica>corregida P.ignición');
+      horas.forEach(r => {
+        const c = calcular(r, el('giExpo').value, el('giPend').value, el('giSombra').value), m = c.plus ? '+' : '';
+        l.push(`${horaLocal(r.t)} ${num(r.temp)}C ${num(r.hr)}% ${r.viento == null ? '-' : num(r.viento)}/${r.racha == null ? '-' : num(r.racha)}` +
+          `${r.dir == null ? '' : windCardinal(r.dir)} ${num(c.base, 1)}>${num(c.total, 1)}${m} ${c.prob}%`);
+      });
+    } else l.push('Sin datos horarios');
+    l.push(`https://maps.google.com/?q=${punto.lat.toFixed(5)},${punto.lon.toFixed(5)}`);
+    return l.join('\n');
+  }
+
+  function ocultarQR(){ el('giQrCaja').style.display = 'none'; }
+
+  function exportarQR(){
+    hideError();
+    try{
+      if(typeof qrcode === 'undefined') throw new Error('no se ha cargado la librería. Revisa tu conexión');
+      qrcode.stringToBytes = t => Array.from(new TextEncoder().encode(t));   // acentos y eñes en UTF-8
+      const qr = qrcode(0, 'L');
+      qr.addData(textoInforme());
+      qr.make();
+      const n = qr.getModuleCount(), borde = 4, px = 10, lado = (n + 2*borde)*px;
+      const cv = el('giQrCanvas'), g = cv.getContext('2d');
+      cv.width = cv.height = lado;
+      g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, lado, lado);
+      g.fillStyle = '#000000';
+      for(let f = 0; f < n; f++) for(let c = 0; c < n; c++)
+        if(qr.isDark(f, c)) g.fillRect((c + borde)*px, (f + borde)*px, px, px);
+      el('giQrCaja').style.display = 'block';
+      el('giQrCaja').scrollIntoView({behavior:'smooth', block:'center'});
+    }catch(err){
+      console.error('Error al generar el QR:', err);
+      showError('No se ha podido generar el código QR: ' + (err && err.message ? err.message : err) + '.');
+      el('errorBox').scrollIntoView({block:'center'});
+    }
+  }
+
+  function guardarQR(){
+    el('giQrCanvas').toBlob(async blob => {
+      const archivo = new File([blob], nombreArchivo('png'), {type:'image/png'});
+      // En el móvil se abre el menú de compartir; en el ordenador se descarga
+      if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[archivo]})){
+        try{ await navigator.share({files:[archivo]}); return; }
+        catch(e){ if(e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = archivo.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }, 'image/png');
+  }
+
+  /* ---- Exportación a PDF ---- */
+  function exportarPDF(){
+    hideError();
+    try{
+      if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('no se ha cargado la librería de PDF. Revisa tu conexión');
+      const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'});
+      const ancho = doc.internal.pageSize.getWidth(), alto = doc.internal.pageSize.getHeight(), mg = 14, util = ancho - 2*mg;
+      const VERDE = [29, 82, 64], GRIS = [91, 101, 94], NEGRO = [27, 33, 29];
+      const opcion = id => el(id).selectedOptions[0].textContent.trim();
+      const campo = id => {
+        const d = el(id), nota = d.querySelector('small');
+        return d.firstChild.textContent + (nota && nota.textContent ? '\n' + nota.textContent : '');
+      };
+
+      doc.setFillColor(...VERDE);
+      doc.rect(0, 0, ancho, 24, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont(undefined, 'bold'); doc.setFontSize(15);
+      doc.text('Informe de ubicación', mg, 11);
+      doc.setFont(undefined, 'normal'); doc.setFontSize(10);
+      doc.text('Meteorología · ' + punto.fecha.toLocaleString('es-ES', {dateStyle:'long', timeStyle:'short'}), mg, 18);
+
+      doc.autoTable({
+        startY: 30, theme: 'plain', margin: {left: mg, right: mg},
+        styles: {fontSize: 9.5, cellPadding: {top:1.8, bottom:1.8, left:0, right:2}, textColor: NEGRO, lineColor: [225,231,222], lineWidth: {bottom:0.2}},
+        columnStyles: {0: {cellWidth: 36, fontStyle: 'bold', textColor: VERDE}},
+        body: [
+          ['Término municipal', campo('giMuni')],
+          ['Paraje', campo('giParaje')],
+          ['UTM (ETRS89)', campo('giUtm')],
+          ['Lat. y long.', `${punto.lat.toFixed(6)}, ${punto.lon.toFixed(6)}`],
+          ['Altitud', campo('giAlt')],
+          ['Última lluvia', campo('giLluvia')]
+        ]
+      });
+      let y = doc.lastAutoTable.finalY + 9;
+
+      const titulo = t => {
+        doc.setFont(undefined, 'bold'); doc.setFontSize(11.5); doc.setTextColor(...VERDE);
+        doc.text(t, mg, y); y += 6;
+      };
+      const parrafo = (t, tam, color) => {
+        doc.setFont(undefined, 'normal'); doc.setFontSize(tam); doc.setTextColor(...color);
+        const lineas = doc.splitTextToSize(t, util), salto = tam*0.45;
+        if(y + lineas.length*salto > alto - 12){ doc.addPage(); y = 18; }
+        doc.text(lineas, mg, y); y += lineas.length*salto + 2;
+      };
+
+      if(horas){
+        const res = horas.map(r => calcular(r, el('giExpo').value, el('giPend').value, el('giSombra').value));
+        const u = res[res.length - 1], mas = c => c.plus ? '+' : '';
+        titulo('Combustible muerto y probabilidad de ignición');
+        parrafo(`A las ${horaLocal(horas[horas.length - 1].t)}: humedad básica ${num(u.base, 1)}${mas(u)} %, ` +
+          (u.esDia ? `humedad corregida ${num(u.total, 1)} %, ` : 'sin corrección por ser de noche, ') +
+          `probabilidad de ignición ${u.prob} %.`, 10.5, NEGRO);
+        const llano = el('giExpo').value === 'LL';
+        parrafo('Terreno usado en el cálculo: ' + (llano ? 'llano' : `exposición ${opcion('giExpo').toLowerCase()}, pendiente ${opcion('giPend').toLowerCase()}`) +
+          `, sombreado del combustible ${opcion('giSombra')}.`, 9.5, GRIS);
+        y += 4;
+        titulo('Seis horas anteriores');
+        parrafo(el('giResumen').textContent, 9.5, GRIS);
+        doc.autoTable({
+          startY: y, theme: 'grid', margin: {left: mg, right: mg},
+          headStyles: {fillColor: VERDE, textColor: 255, fontSize: 8.5, halign: 'center', valign: 'middle'},
+          styles: {fontSize: 9, cellPadding: 2, halign: 'center', textColor: NEGRO},
+          head: [['Hora', 'Temp. (°C)', 'Humedad relativa (%)', 'Viento (km/h)', 'Racha (km/h)', 'Viene del', 'Humedad básica (%)', 'Humedad corregida (%)', 'Prob. de ignición (%)']],
+          body: horas.map((r, i) => [horaLocal(r.t), num(r.temp, 1), num(r.hr),
+            r.viento == null ? '-' : num(r.viento), r.racha == null ? '-' : num(r.racha),
+            r.dir == null ? '-' : `${windCardinal(r.dir)} (${num(r.dir)}°)`,
+            num(res[i].base, 1) + mas(res[i]), num(res[i].total, 1) + mas(res[i]), res[i].prob])
+        });
+        y = doc.lastAutoTable.finalY + 6;
+        parrafo(el('giAvisos').textContent, 8, GRIS);
+      } else {
+        titulo('Seis horas anteriores');
+        parrafo(el('giResumen').textContent, 9.5, NEGRO);
+      }
+      parrafo(el('giFuentes').textContent, 8, GRIS);
+
+      doc.save(nombreArchivo('pdf'));
+    }catch(err){
+      console.error('Error al exportar el informe:', err);
+      showError('No se ha podido generar el PDF: ' + (err && err.message ? err.message : 'error desconocido') + '.');
+      el('errorBox').scrollIntoView({block:'center'});
+    }
+  }
+
+  el('giPdf').addEventListener('click', exportarPDF);
+  el('giQr').addEventListener('click', exportarQR);
+  el('giQrGuardar').addEventListener('click', guardarQR);
+  el('geoInfoBtn').addEventListener('click', () => {
+    abierto = !abierto;
+    el('geoInfoPanel').style.display = abierto ? 'block' : 'none';
+    el('geoInfoBtn').classList.toggle('open', abierto);
+    el('geoInfoBtn').textContent = abierto ? '📍 Ocultar informe de mi ubicación' : '📍 Informe de mi ubicación';
+    if(abierto) localizar(); else peticion++;
+  });
+  el('giReload').addEventListener('click', localizar);
+  ['giExpo','giPend','giSombra'].forEach(i => el(i).addEventListener('change', pintarCalculo));
+})();
+
+wireSearch();
+useMyLocation();
+
+refreshTimer = setInterval(() => { if(current) loadWeather(); }, 10 * 60 * 1000);
+clockTimer = setInterval(updateClockLabel, 30 * 1000);
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Sin modo sin conexión:', e));
+</script>
+</body>
+</html>
